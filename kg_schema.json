@@ -1,0 +1,102 @@
+{
+    "graph_name": "5G_Core_Network_KG",
+    "nodes": [
+        {
+        "label": "NetworkFunction",
+        "properties": ["name", "type", "description"],
+        "examples": ["AMF", "SMF", "UPF", "gNB", "UE"]
+        },
+        {
+        "label": "Interface",
+        "properties": ["name", "type", "protocol", "description"],
+        "examples": ["N1", "N2", "N3", "N4", "N6"]
+        },
+        {
+        "label": "Procedure",
+        "properties": ["name", "type", "clause", "description"],
+        "examples": ["Registration", "PDU Session Establishment", "Xn Handover"]
+        },
+        {
+        "label": "Message",
+        "properties": ["name", "protocol", "direction"],
+        "examples": ["Registration Request", "N4 Session Modification Request"]
+        },
+        {
+        "label": "IdentifierType",
+        "properties": ["name", "description"],
+        "examples": ["SUPI", "5G-GUTI", "TEID", "QFI"]
+        },
+        {
+        "label": "FailureMode",
+        "properties": ["name", "impact"],
+        "examples": ["N4 Association Failure", "Buffer Overflow"]
+        },
+        {
+        "label": "CauseCode",
+        "properties": ["code", "name", "type", "category"],
+        "examples": ["26 (Insufficient Resources)", "22 (Congestion)"]
+        },
+        {
+        "label": "PFCPObject",
+        "properties": ["name", "full_name", "role"],
+        "examples": ["PDR", "FAR", "BAR", "QER"]
+        },
+        {
+        "label": "Timer",
+        "properties": ["name", "description", "default_val"],
+        "examples": ["T3512", "T3502"]
+        },
+        {
+        "label": "State",
+        "properties": ["name", "layer", "description"],
+        "examples": ["CM-IDLE", "RM-REGISTERED"]
+        }
+    ],
+    "relationships": [
+        {
+        "type": "USES_INTERFACE",
+        "from": "NetworkFunction",
+        "to": "Interface"
+        },
+        {
+        "type": "CONNECTS_TO",
+        "from": "Interface",
+        "to": "NetworkFunction"
+        },
+        {
+        "type": "INITIATES",
+        "from": ["NetworkFunction", "UserEquipment"],
+        "to": "Procedure"
+        },
+        {
+        "type": "SENDS_MESSAGE",
+        "from": ["Procedure", "NetworkFunction"],
+        "to": "Message"
+        },
+        {
+        "type": "FAILS_WITH_CAUSE",
+        "from": "Procedure",
+        "to": "CauseCode"
+        },
+        {
+        "type": "INDICATES_ROOT_CAUSE",
+        "from": "CauseCode",
+        "to": "NetworkFunction"
+        },
+        {
+        "type": "INSTALLS_PFCP_RULE",
+        "from": "NetworkFunction",
+        "to": "PFCPObject"
+        },
+        {
+        "type": "GOVERNS_RECURRENCE_OF",
+        "from": "Timer",
+        "to": "Procedure"
+        },
+        {
+        "type": "AFFECTS_INTERFACE",
+        "from": "FailureMode",
+        "to": "Interface"
+        }
+    ]
+}

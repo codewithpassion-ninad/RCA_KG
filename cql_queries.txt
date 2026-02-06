@@ -1,0 +1,532 @@
+// ==========================================
+// 1. NETWORK FUNCTIONS (ENTITIES)
+// Source: 3GPP TS 23.501 Clause 6
+// ==========================================
+MERGE (nf1:NetworkFunction {name: 'UE', type: 'User Equipment', description: 'Mobile device'})
+MERGE (nf2:NetworkFunction {name: 'RAN', type: 'Radio Access Network', description: 'gNodeB'})
+MERGE (nf3:NetworkFunction {name: 'AMF', type: 'Core CP', description: 'Access and Mobility Management Function'})
+MERGE (nf4:NetworkFunction {name: 'SMF', type: 'Core CP', description: 'Session Management Function'})
+MERGE (nf5:NetworkFunction {name: 'UPF', type: 'Core UP', description: 'User Plane Function'})
+MERGE (nf6:NetworkFunction {name: 'PCF', type: 'Core CP', description: 'Policy Control Function'})
+MERGE (nf7:NetworkFunction {name: 'UDM', type: 'Core CP', description: 'Unified Data Management'})
+MERGE (nf8:NetworkFunction {name: 'AUSF', type: 'Core CP', description: 'Authentication Server Function'})
+MERGE (nf9:NetworkFunction {name: 'NSSF', type: 'Core CP', description: 'Network Slice Selection Function'})
+MERGE (nf10:NetworkFunction {name: 'NEF', type: 'Core CP', description: 'Network Exposure Function'})
+MERGE (nf11:NetworkFunction {name: 'NRF', type: 'Core CP', description: 'Network Repository Function'})
+MERGE (nf12:NetworkFunction {name: 'DN', type: 'External Network', description: 'Data Network (Internet/IMS)'})
+
+// ==========================================
+// 2. REFERENCE POINTS (TOPOLOGY)
+// Source: 3GPP TS 23.501 Clause 4.2
+// ==========================================
+// Define Interface Nodes
+MERGE (int1:Interface {name: 'N1', type: 'Control Plane', protocol: 'NAS-MM/SM'})
+MERGE (int2:Interface {name: 'N2', type: 'Control Plane', protocol: 'NGAP'})
+MERGE (int3:Interface {name: 'N3', type: 'User Plane', protocol: 'GTP-U'})
+MERGE (int4:Interface {name: 'N4', type: 'Control Plane', protocol: 'PFCP'})
+MERGE (int6:Interface {name: 'N6', type: 'User Plane', protocol: 'IP'})
+MERGE (int9:Interface {name: 'N9', type: 'User Plane', protocol: 'GTP-U'})
+MERGE (int11:Interface {name: 'N11', type: 'Service Based', protocol: 'HTTP/2'})
+MERGE (int12:Interface {name: 'N12', type: 'Service Based', protocol: 'HTTP/2'})
+MERGE (int15:Interface {name: 'N15', type: 'Service Based', protocol: 'HTTP/2'})
+
+// Link NFs via Interfaces (The Static Topology)
+// 1. UE to AMF via N1
+MATCH (nf:NetworkFunction {name: 'UE'}), (i:Interface {name: 'N1'}), (amf:NetworkFunction {name: 'AMF'})
+MERGE (nf)-[:USES_INTERFACE]->(i)
+MERGE (i)-[:CONNECTS_TO]->(amf);
+
+// 2. RAN to AMF via N2
+MATCH (nf:NetworkFunction {name: 'RAN'}), (i:Interface {name: 'N2'}), (amf:NetworkFunction {name: 'AMF'})
+MERGE (nf)-[:USES_INTERFACE]->(i)
+MERGE (i)-[:CONNECTS_TO]->(amf);
+
+// 3. RAN to UPF via N3
+MATCH (nf:NetworkFunction {name: 'RAN'}), (i:Interface {name: 'N3'}), (upf:NetworkFunction {name: 'UPF'})
+MERGE (nf)-[:USES_INTERFACE]->(i)
+MERGE (i)-[:CONNECTS_TO]->(upf);
+
+// 4. UPF to DN via N6
+MATCH (upf:NetworkFunction {name: 'UPF'}), (i:Interface {name: 'N6'}), (dn:NetworkFunction {name: 'DN'})
+MERGE (upf)-[:USES_INTERFACE]->(i)
+MERGE (i)-[:CONNECTS_TO]->(dn);
+
+// 5. Direct NF to NF Service-Based Interfaces
+MATCH (amf:NetworkFunction {name: 'AMF'}), (smf:NetworkFunction {name: 'SMF'})
+MERGE (amf)-[:N11_INTERFACE]->(smf);
+
+MATCH (smf:NetworkFunction {name: 'SMF'}), (upf:NetworkFunction {name: 'UPF'})
+MERGE (smf)-[:N4_INTERFACE]->(upf);
+
+MATCH (amf:NetworkFunction {name: 'AMF'}), (udm:NetworkFunction {name: 'UDM'})
+MERGE (amf)-[:N8_INTERFACE]->(udm);
+
+MATCH (smf:NetworkFunction {name: 'SMF'}), (udm:NetworkFunction {name: 'UDM'})
+MERGE (smf)-[:N10_INTERFACE]->(udm);
+
+MATCH (amf:NetworkFunction {name: 'AMF'}), (ausf:NetworkFunction {name: 'AUSF'})
+MERGE (amf)-[:N12_INTERFACE]->(ausf);
+
+MATCH (smf:NetworkFunction {name: 'SMF'}), (pcf:NetworkFunction {name: 'PCF'})
+MERGE (smf)-[:N7_INTERFACE]->(pcf);
+
+MATCH (amf:NetworkFunction {name: 'AMF'}), (pcf:NetworkFunction {name: 'PCF'})
+MERGE (amf)-[:N15_INTERFACE]->(pcf);
+
+// ==========================================
+// 3. IDENTIFIERS & CONTEXTS (DATA OBJECTS)
+// Source: 3GPP TS 23.003 / 23.501 Clause 5.9
+// ==========================================
+MERGE (id1:IdentifierType {name: 'SUPI', description: 'Subscription Permanent Identifier'})
+MERGE (id2:IdentifierType {name: '5G-GUTI', description: 'Globally Unique Temporary Identifier'})
+MERGE (id3:IdentifierType {name: 'PEI', description: 'Permanent Equipment Identifier'})
+MERGE (id4:IdentifierType {name: 'DNN', description: 'Data Network Name'})
+MERGE (id5:IdentifierType {name: 'S-NSSAI', description: 'Network Slice Selection Assistance Information'})
+MERGE (id6:IdentifierType {name: 'QFI', description: 'QoS Flow Identifier'})
+MERGE (id7:IdentifierType {name: 'TEID', description: 'Tunnel Endpoint Identifier'})
+MERGE (id8:IdentifierType {name: 'PDU Session ID', description: 'PDU Session Identity'})
+
+// Link Identifiers to Owner NFs
+// 1. UE Identifiers (SUPI and PEI)
+MATCH (ue:NetworkFunction {name: 'UE'}), (supi:IdentifierType {name: 'SUPI'})
+MERGE (ue)-[:HAS_IDENTIFIER]->(supi);
+
+MATCH (ue:NetworkFunction {name: 'UE'}), (pei:IdentifierType {name: 'PEI'})
+MERGE (ue)-[:HAS_IDENTIFIER]->(pei);
+
+// 2. AMF Identifier (GUTI)
+MATCH (amf:NetworkFunction {name: 'AMF'}), (guti:IdentifierType {name: '5G-GUTI'})
+MERGE (amf)-[:ALLOCATES]->(guti);
+
+// 3. SMF Identifier (PDU Session ID)
+MATCH (smf:NetworkFunction {name: 'SMF'}), (pdu:IdentifierType {name: 'PDU Session ID'})
+MERGE (smf)-[:MANAGES]->(pdu);
+
+// 4. UPF Identifier (TEID for GTP Tunneling)
+MATCH (upf:NetworkFunction {name: 'UPF'}), (teid:IdentifierType {name: 'TEID'})
+MERGE (upf)-[:ALLOCATES]->(teid);
+
+// ==========================================
+// 4. PROCEDURES (STATE MACHINE TEMPLATES)
+// Source: 3GPP TS 23.502
+// ==========================================
+
+// --- Procedure 1: Registration (TS 23.502 Clause 4.2.2.2) ---
+MERGE (proc1:Procedure {name: 'General Registration', type: 'MM', clause: '4.2.2.2.2'})
+MERGE (msg1:Message {name: 'Registration Request', protocol: 'NAS'})
+MERGE (msg2:Message {name: 'Registration Accept', protocol: 'NAS'})
+MERGE (step1:Step {name: 'Authentication', description: 'Primary Authentication via AUSF'})
+MERGE (step2:Step {name: 'Slice Selection', description: 'NSSF selects allowed slices'})
+
+// Define Generic Flow for Registration
+// 1. UE initiates the General Registration Procedure
+MATCH (ue:NetworkFunction {name: 'UE'}), (proc:Procedure {name: 'General Registration'})
+MERGE (ue)-[:INITIATES]->(proc);
+
+// 2. Procedure triggers the Registration Request message
+MATCH (proc:Procedure {name: 'General Registration'}), (msg:Message {name: 'Registration Request'})
+MERGE (proc)-[:SENDS_MESSAGE]->(msg);
+
+// 3. AMF processes the Registration Request
+MATCH (msg:Message {name: 'Registration Request'}), (amf:NetworkFunction {name: 'AMF'})
+MERGE (msg)-[:PROCESSED_BY]->(amf);
+
+// 4. Registration involves Authentication (AUSF)
+MATCH (amf:NetworkFunction {name: 'AMF'}), (step:Step {name: 'Authentication'}), (ausf:NetworkFunction {name: 'AUSF'})
+MERGE (amf)-[:PERFORMS_STEP]->(step)
+MERGE (step)-[:INVOLVES]->(ausf);
+
+// 5. Registration involves Slice Selection (NSSF)
+MATCH (amf:NetworkFunction {name: 'AMF'}), (step:Step {name: 'Slice Selection'}), (nssf:NetworkFunction {name: 'NSSF'})
+MERGE (amf)-[:PERFORMS_STEP]->(step)
+MERGE (step)-[:INVOLVES]->(nssf);
+
+// 6. Procedure results in a Registration Accept message
+MATCH (proc:Procedure {name: 'General Registration'}), (msg:Message {name: 'Registration Accept'})
+MERGE (proc)-[:RESULTS_IN]->(msg);
+
+
+// --- Procedure 2: PDU Session Establishment (TS 23.502 Clause 4.3.2) ---
+MERGE (proc2:Procedure {name: 'PDU Session Establishment', type: 'SM', clause: '4.3.2.2.1'})
+MERGE (msg3:Message {name: 'PDU Session Establishment Request', protocol: 'NAS-SM'})
+MERGE (msg4:Message {name: 'N4 Session Establishment Request', protocol: 'PFCP'})
+MERGE (msg5:Message {name: 'N4 Session Establishment Response', protocol: 'PFCP'})
+MERGE (ctx1:Context {name: 'PDU Session Context', description: 'Stores IP, TEID, QoS Rules'})
+
+// Define Generic Flow for Session Est
+// 1. UE initiates PDU Session Establishment
+MATCH (ue:NetworkFunction {name: 'UE'}), (proc:Procedure {name: 'PDU Session Establishment'})
+MERGE (ue)-[:INITIATES]->(proc);
+
+// 2. Procedure associates with Network Selection IDs
+MATCH (proc:Procedure {name: 'PDU Session Establishment'}), (dnn:IdentifierType {name: 'DNN'})
+MERGE (proc)-[:USES_SELECTION]->(dnn);
+
+MATCH (proc:Procedure {name: 'PDU Session Establishment'}), (slice:IdentifierType {name: 'S-NSSAI'})
+MERGE (proc)-[:USES_SELECTION]->(slice);
+
+// 3. NAS Message Flow (UE -> AMF -> SMF)
+MATCH (proc:Procedure {name: 'PDU Session Establishment'}), (msg3:Message {name: 'PDU Session Establishment Request'})
+MERGE (proc)-[:SENDS_MESSAGE]->(msg3);
+
+MATCH (msg3:Message {name: 'PDU Session Establishment Request'}), (amf:NetworkFunction {name: 'AMF'})
+MERGE (msg3)-[:FORWARDED_BY]->(amf);
+
+MATCH (amf:NetworkFunction {name: 'AMF'}), (smf:NetworkFunction {name: 'SMF'})
+MERGE (amf)-[:TRIGGERS_SM_IN]->(smf);
+
+// 4. SMF creates Context and handles N4 Interface (PFCP)
+MATCH (smf:NetworkFunction {name: 'SMF'}), (ctx:Context {name: 'PDU Session Context'})
+MERGE (smf)-[:CREATES]->(ctx);
+
+MATCH (smf:NetworkFunction {name: 'SMF'}), (msg4:Message {name: 'N4 Session Establishment Request'}), (upf:NetworkFunction {name: 'UPF'})
+MERGE (smf)-[:SENDS_MESSAGE]->(msg4)
+MERGE (msg4)-[:SENT_TO]->(upf);
+
+// 5. UPF Response and Identifier Assignment (TEID, QFI)
+MATCH (upf:NetworkFunction {name: 'UPF'}), (msg5:Message {name: 'N4 Session Establishment Response'})
+MERGE (upf)-[:SENDS_MESSAGE]->(msg5);
+
+MATCH (msg5:Message {name: 'N4 Session Establishment Response'}), (teid:IdentifierType {name: 'TEID'})
+MERGE (msg5)-[:ASSIGNS]->(teid);
+
+MATCH (msg5:Message {name: 'N4 Session Establishment Response'}), (qfi:IdentifierType {name: 'QFI'})
+MERGE (msg5)-[:ASSIGNS]->(qfi);
+
+
+// ==========================================
+// 5. FAILURE MODES (RCA CONTEXT)
+// Source: 3GPP TS 23.501 / Simulation Logic
+// ==========================================
+MERGE (fail1:FailureMode {name: 'N4 Association Failure', impact: 'Session Setup Fail'})
+MERGE (fail2:FailureMode {name: 'GTP-U Path Failure', impact: 'Packet Loss'})
+MERGE (fail3:FailureMode {name: 'Buffer Overflow', impact: 'User Plane Latency/Drop'})
+
+// Link Failures to Interfaces/NFs
+// 1. N4 Association Failure linked to the N4 Interface
+MATCH (f:FailureMode {name: 'N4 Association Failure'}), (i:Interface {name: 'N4'})
+MERGE (f)-[:AFFECTS_INTERFACE]->(i);
+
+// 2. GTP-U Path Failure linked to the N3 Interface (RAN-UPF)
+MATCH (f:FailureMode {name: 'GTP-U Path Failure'}), (i:Interface {name: 'N3'})
+MERGE (f)-[:AFFECTS_INTERFACE]->(i);
+
+// 3. Buffer Overflow linked to the UPF (User Plane Function)
+MATCH (f:FailureMode {name: 'Buffer Overflow'}), (upf:NetworkFunction {name: 'UPF'})
+MERGE (f)-[:OCCURS_IN]->(upf);
+
+// ==========================================
+// 6. PROCEDURE CATEGORIES (HIERARCHY)
+// ==========================================
+MERGE (cat1:ProcedureCategory {name: 'Connection Management'})
+MERGE (cat2:ProcedureCategory {name: 'Session Management'})
+MERGE (cat3:ProcedureCategory {name: 'Mobility Management'})
+
+// 1. Link General Registration to Connection Management
+MATCH (cat:ProcedureCategory {name: 'Connection Management'}), (proc:Procedure {name: 'General Registration'})
+MERGE (cat)-[:CATEGORIZES]->(proc);
+
+// 2. Link PDU Session Establishment to Session Management
+MATCH (cat:ProcedureCategory {name: 'Session Management'}), (proc:Procedure {name: 'PDU Session Establishment'})
+MERGE (cat)-[:CATEGORIZES]->(proc);
+
+// --- Nodes: Service Request Procedure Entities ---
+MERGE (proc3:Procedure {name: 'UE Triggered Service Request', type: 'CM', clause: '4.2.3.2'})
+MERGE (msg7:Message {name: 'Service Request', protocol: 'NAS-MM', direction: 'UE_to_AMF'})
+MERGE (msg8:Message {name: 'Service Accept', protocol: 'NAS-MM', direction: 'AMF_to_UE'})
+MERGE (msg9:Message {name: 'Service Reject', protocol: 'NAS-MM', direction: 'AMF_to_UE'})
+MERGE (step3:Step {name: 'User Plane Activation', description: 'Re-activation of N3 tunnel for existing PDU Sessions'})
+MERGE (trig1:Trigger {name: 'Uplink Data', description: 'UE has data to send'})
+MERGE (trig2:Trigger {name: 'Paging Response', description: 'Network has Downlink data for UE'})
+
+MERGE (proc3)-[:HAS_TRIGGER]->(trig1)
+MERGE (proc3)-[:HAS_TRIGGER]->(trig2)
+MERGE (proc3)-[:STARTS_WITH]->(msg7)
+MERGE (msg7)-[:PROCESSED_BY]->(nf3) 
+MERGE (proc3)-[:INCLUDES_STEP]->(step3)
+
+// --- Relationships: N4 Session Management ---
+MERGE (step3)-[:REQUIRES_INTERACTION_WITH]->(nf4) 
+MERGE (nf4)-[:SENDS_N4_REQUEST]->(msg10:Message {name: 'N4 Session Modification Request'})
+MERGE (msg10)-[:TARGETS_UPF]->(nf5) 
+MERGE (nf5)-[:RESPONDS_WITH_N4_CONFIRM]->(msg11:Message {name: 'N4 Session Modification Response'})
+
+// --- Relationships: Outcomes ---
+MERGE (proc3)-[:RESULTS_IN_SUCCESS]->(msg8)
+MERGE (proc3)-[:RESULTS_IN_FAILURE]->(msg9)
+
+
+// --- Infrastructure Context (Required for relationships) ---
+MERGE (nf6:NetworkFunction {name: 'PCF'})
+MERGE (nf4:NetworkFunction {name: 'SMF'})
+MERGE (nf5:NetworkFunction {name: 'UPF'})
+MERGE (int3:Interface {name: 'N3', description: 'RAN to UPF'})
+MERGE (int9:Interface {name: 'N9', description: 'UPF to UPF'})
+
+// --- Nodes: QoS and Policy Entities ---
+MERGE (pol1:PolicyObject {name: 'PCC Rule', description: 'Policy and Charging Control Rule'})
+MERGE (qos1:QoSParameter {name: '5QI', description: '5G QoS Identifier'})
+MERGE (qos2:QoSParameter {name: 'ARP', description: 'Allocation and Retention Priority'})
+MERGE (qos3:QoSParameter {name: 'QFI', description: 'QoS Flow Identifier'})
+MERGE (qos4:QoSParameter {name: 'GFBR', description: 'Guaranteed Flow Bit Rate'})
+MERGE (qos5:QoSParameter {name: 'MFBR', description: 'Maximum Flow Bit Rate'})
+MERGE (flow1:LogicalEntity {name: 'QoS Flow', description: 'Granularity of QoS differentiation in PDU Session'})
+
+// --- Relationships: Policy Hierarchy ---
+MERGE (nf6)-[:DEFINES_POLICY]->(pol1) 
+MERGE (nf4)-[:ENFORCES_CONTROL_PLANE]->(pol1) 
+MERGE (nf5)-[:ENFORCES_USER_PLANE]->(pol1) 
+
+// --- Relationships: Rule to Parameter Mapping ---
+MERGE (pol1)-[:SPECIFIES_PRIORITY]->(qos1)
+MERGE (pol1)-[:SPECIFIES_PRIORITY]->(qos2)
+MERGE (pol1)-[:CONSTRAINS_BITRATE]->(qos5)
+
+// --- Relationships: QoS Flow Chain ---
+MERGE (nf4)-[:MAPS_PCC_TO_FLOW]->(pol1)
+MERGE (pol1)-[:GOVERNS_QOS]->(flow1)
+MERGE (flow1)-[:IDENTIFIED_BY]->(qos3)
+MERGE (flow1)-[:TRAVERSES_INTERFACE]->(int3)
+MERGE (flow1)-[:TRAVERSES_INTERFACE]->(int9)
+
+
+// --- Infrastructure Context (Required for relationships) ---
+MERGE (nf2:NetworkFunction {name: 'Source gNB'})
+MERGE (nf3:NetworkFunction {name: 'AMF'})
+MERGE (nf5:NetworkFunction {name: 'UPF'})
+MERGE (int2:Interface {name: 'N2', description: 'RAN to AMF Control Plane'})
+
+// --- Nodes: Handover Procedures ---
+MERGE (proc4:Procedure {name: 'Xn Handover', type: 'Mobility', description: 'Direct RAN-to-RAN handover'})
+MERGE (proc5:Procedure {name: 'N2 Handover', type: 'Mobility', description: 'Core-coordinated handover'})
+MERGE (msg12:Message {name: 'Handover Request', protocol: 'NGAP/XnAP'})
+MERGE (msg13:Message {name: 'Handover Command', protocol: 'NGAP/XnAP'})
+MERGE (msg14:Message {name: 'Path Switch Request', protocol: 'NGAP'})
+
+// --- Relationships: Handover Logic ---
+
+// Common Interface Involvement
+MERGE (proc4)-[:INVOLVES]->(int2) 
+MERGE (proc5)-[:INVOLVES]->(int2) 
+
+// Xn Handover Flow (Direct RAN-to-RAN)
+MERGE (nf2)-[:INITIATES_HANDOVER]->(proc4) 
+MERGE (proc4)-[:TRIGGERS_PATH_SWITCH]->(nf5) 
+MERGE (proc4)-[:SENDS_SIGNALING]->(msg14) 
+MERGE (msg14)-[:NOTIFIES_CORE]->(nf3)
+
+// N2 Handover Flow (Core coordinated)
+MERGE (nf2)-[:INITIATES_HANDOVER]->(proc5)
+MERGE (proc5)-[:ROUTED_VIA_AMF]->(nf3)
+MERGE (nf3)-[:COORDINATES_TARGET]->(msg12)
+
+// Message Flow Outcomes
+MERGE (msg12)-[:PRECEDES]->(msg13)
+
+// --- Infrastructure & Procedure Context ---
+MERGE (proc1:Procedure {name: 'Registration'})
+MERGE (proc2:Procedure {name: 'PDU Session Establishment'})
+MERGE (proc3:Procedure {name: 'Service Request'})
+MERGE (nf2:NetworkFunction {name: 'gNB'})
+MERGE (nf5:NetworkFunction {name: 'UPF'})
+MERGE (nf7:NetworkFunction {name: 'UDM/AUSF'})
+
+// --- Nodes: 5GMM (Mobility Management) Causes ---
+MERGE (cc1:CauseCode {code: 3, name: 'Illegal UE', type: '5GMM', category: 'Permanent Failure'})
+MERGE (cc2:CauseCode {code: 11, name: 'PLMN Not Allowed', type: '5GMM', category: 'Permanent Failure'})
+MERGE (cc3:CauseCode {code: 22, name: 'Congestion', type: '5GMM', category: 'Temporary Failure'})
+
+// --- Nodes: 5GSM (Session Management) Causes ---
+MERGE (cc4:CauseCode {code: 26, name: 'Insufficient Resources', type: '5GSM', category: 'Resource Failure'})
+MERGE (cc5:CauseCode {code: 31, name: 'Request Rejected, Unspecified', type: '5GSM', category: 'Generic Failure'})
+MERGE (cc6:CauseCode {code: 38, name: 'Network Failure', type: '5GSM', category: 'Core Network Failure'})
+
+// --- Relationships: Linking Failures to Procedures ---
+
+// 5GMM Failures (Registration & Identity)
+MERGE (proc1)-[:FAILS_WITH_CAUSE]->(cc1)
+MERGE (cc1)-[:INDICATES_ROOT_CAUSE]->(nf7) 
+
+// 5GMM Failures (Congestion)
+MERGE (proc3)-[:FAILS_WITH_CAUSE]->(cc3)
+MERGE (cc3)-[:IMPLIES_SYSTEM_STATE]->(state1:State {name: 'Overload'})
+
+// 5GSM Failures (Resource/Capacity)
+MERGE (proc2)-[:FAILS_WITH_CAUSE]->(cc4)
+MERGE (cc4)-[:MAPS_TO_RESOURCE_CONSTRAINT]->(nf5) 
+MERGE (cc4)-[:MAPS_TO_RESOURCE_CONSTRAINT]->(nf2)
+
+
+// ==========================================
+// 7. SPECIALIZED NETWORK FUNCTIONS
+// ==========================================
+MERGE (nf13:NetworkFunction {name: 'SMSF', type: 'Core CP', description: 'Short Message Service Function'})
+MERGE (nf14:NetworkFunction {name: 'NSSF', type: 'Core CP', description: 'Network Slice Selection Function'})
+MERGE (nf15:NetworkFunction {name: 'EIR', type: 'Core CP', description: '5G-Equipment Identity Register'})
+MERGE (nf16:NetworkFunction {name: 'LMF', type: 'Core CP', description: 'Location Management Function'})
+MERGE (nf17:NetworkFunction {name: 'CHF', type: 'Core CP', description: 'Charging Function'})
+MERGE (nf18:NetworkFunction {name: 'SEPP', type: 'Edge Proxy', description: 'Security Edge Protection Proxy'})
+MERGE (nf19:NetworkFunction {name: 'NWDAF', type: 'Analytics', description: 'Network Data Analytics Function'})
+
+// ==========================================
+// 8. ADDITIONAL REFERENCE POINTS & LINKS
+// ==========================================
+
+// Ensure Core NFs exist
+MERGE (amf:NetworkFunction {name: 'AMF'})
+MERGE (smf:NetworkFunction {name: 'SMF'})
+MERGE (udm:NetworkFunction {name: 'UDM'})
+
+// Interface Definitions
+MERGE (int20:Interface {name: 'N20', protocol: 'HTTP/2'})
+MERGE (int21:Interface {name: 'N21', protocol: 'HTTP/2'})
+MERGE (int22:Interface {name: 'N22', protocol: 'HTTP/2'})
+MERGE (int17:Interface {name: 'N17', protocol: 'HTTP/2'})
+MERGE (int40:Interface {name: 'N40', protocol: 'HTTP/2'})
+MERGE (int32:Interface {name: 'N32', protocol: 'PRINS/HTTP/2'})
+MERGE (intNLs:Interface {name: 'NLs', protocol: 'HTTP/2'})
+
+// --- Named Relationships ---
+
+// SMS Management
+MERGE (amf)-[:PROVIDES_SMS_VIA]->(int20)
+MERGE (int20)-[:TERMINATES_AT]->(nf13)
+MERGE (nf13)-[:VERIFIES_SUBSCRIPTION_VIA]->(int21)
+MERGE (int21)-[:TERMINATES_AT]->(udm)
+
+// Slicing and Identity
+MERGE (amf)-[:REQUESTS_SLICE_SELECTION_VIA]->(int22)
+MERGE (int22)-[:TERMINATES_AT]->(nf14)
+MERGE (amf)-[:CHECKS_EQUIPMENT_VIA]->(int17)
+MERGE (int17)-[:TERMINATES_AT]->(nf15)
+
+// Charging and Location
+MERGE (smf)-[:REPORTS_CHARGING_VIA]->(int40)
+MERGE (int40)-[:TERMINATES_AT]->(nf17)
+MERGE (amf)-[:REQUESTS_LOCATION_VIA]->(intNLs)
+MERGE (intNLs)-[:TERMINATES_AT]->(nf16)
+
+// Roaming / Interconnect
+MERGE (nf18)-[:SECURES_ROAMING_VIA]->(int32)
+MERGE (int32)-[:PEERS_WITH]->(nf18) // Represents interconnection between two SEPPs
+
+// --- Infrastructure Context ---
+MERGE (smf:NetworkFunction {name: 'SMF'})
+MERGE (upf:NetworkFunction {name: 'UPF'})
+MERGE (fail:FailureMode {name: 'Buffer Overflow'})
+
+// --- Nodes: PFCP Objects ---
+MERGE (pfcp1:PFCPObject {name: 'PDR', full_name: 'Packet Detection Rule', role: 'Traffic Classification'})
+MERGE (pfcp2:PFCPObject {name: 'FAR', full_name: 'Forwarding Action Rule', role: 'Drop/Forward/Buffer'})
+MERGE (pfcp3:PFCPObject {name: 'QER', full_name: 'QoS Enforcement Rule', role: 'Bitrate Limiting/Gating'})
+MERGE (pfcp4:PFCPObject {name: 'URR', full_name: 'Usage Reporting Rule', role: 'Volume/Time Measurement'})
+MERGE (pfcp5:PFCPObject {name: 'BAR', full_name: 'Buffering Action Rule', role: 'Downlink Buffering'})
+
+// --- Relationships: Control & Enforcement ---
+MERGE (smf)-[:INSTALLS_PFCP_RULE]->(pfcp1)
+MERGE (smf)-[:INSTALLS_PFCP_RULE]->(pfcp2)
+MERGE (smf)-[:INSTALLS_PFCP_RULE]->(pfcp5)
+
+MERGE (upf)-[:EXECUTES_RULE_ON_PACKET]->(pfcp1)
+MERGE (upf)-[:APPLIES_ACTION_FROM]->(pfcp2)
+
+// --- Relationships: Rule Logic (Match-Action Pipeline) ---
+MERGE (pfcp1)-[:ASSOCIATED_WITH_ACTION]->(pfcp2) // PDR points to FAR
+MERGE (pfcp1)-[:ASSOCIATED_WITH_QOS]->(pfcp3)   // PDR points to QER
+MERGE (pfcp1)-[:ASSOCIATED_WITH_REPORTING]->(pfcp4) // PDR points to URR
+MERGE (pfcp2)-[:REFERENCES_BUFFER_PARAMS]->(pfcp5) // FAR points to BAR for DL data
+
+// --- Relationships: Failure Analysis ---
+MERGE (fail)-[:ROOT_CAUSE_LINKED_TO]->(pfcp5)
+
+// --- Infrastructure & Procedure Context ---
+MERGE (reg:Procedure {name: 'General Registration'})
+MERGE (int1:Interface {name: 'N1', description: 'UE to AMF (NAS)'})
+
+// --- Nodes: NAS Timers ---
+MERGE (t1:Timer {name: 'T3512', description: 'Periodic Registration Timer', default_val: '54 min'})
+MERGE (t2:Timer {name: 'T3502', description: 'Initial Registration Retry Timer'})
+MERGE (t3:Timer {name: 'T3510', description: 'Registration Accept Wait Timer'})
+MERGE (t4:Timer {name: 'T3522', description: 'Deregistration Request Wait Timer'})
+
+// --- Nodes: NAS States ---
+MERGE (st1:State {name: 'CM-IDLE', layer: 'NAS', description: 'No N1 signalling connection'})
+MERGE (st2:State {name: 'CM-CONNECTED', layer: 'NAS', description: 'N1 signalling connection active'})
+MERGE (st3:State {name: 'RM-DEREGISTERED', layer: 'NAS'})
+MERGE (st4:State {name: 'RM-REGISTERED', layer: 'NAS'})
+
+// --- Relationships: Timer Logic ---
+MERGE (t1)-[:GOVERNS_RECURRENCE_OF]->(reg)
+MERGE (t3)-[:GUARDS_PROCEDURE_EXECUTION]->(reg)
+MERGE (t2)-[:DELAY_RETRIAL_OF]->(reg)
+
+// --- Relationships: State Dependencies ---
+MERGE (st2)-[:REQUIRES_ACTIVE_CONNECTION]->(int1)
+MERGE (st3)-[:TRANSITIONS_TO_RM_REGISTERED_VIA]->(reg)
+MERGE (st1)-[:PROMOTES_TO_CM_CONNECTED_VIA]->(st2)
+
+// --- Relationships: State & Timer Interaction ---
+MERGE (st4)-[:MONITORS_TIMEOUT_OF]->(t1) // T3512 is monitored while in RM-REGISTERED
+
+// --- Infrastructure Context ---
+MERGE (amf:NetworkFunction {name: 'AMF'})
+MERGE (upf:NetworkFunction {name: 'UPF'})
+MERGE (ue:UserEquipment {name: 'UE'}) // Standardizing UE as a node type
+
+// --- Nodes: Non-3GPP Access Functions ---
+MERGE (nf20:NetworkFunction {name: 'N3IWF', type: 'Access', description: 'Non-3GPP InterWorking Function'})
+MERGE (nf21:NetworkFunction {name: 'W-AGF', type: 'Access', description: 'Wireline Access Gateway Function'})
+
+// --- Nodes: Interfaces ---
+MERGE (intY1:Interface {name: 'Y1', type: 'Reference Point', description: 'UE to WLAN'})
+MERGE (intNWu:Interface {name: 'NWu', type: 'Reference Point', description: 'UE to N3IWF (IPSec Tunnel)'})
+MERGE (intN2:Interface {name: 'N2', protocol: 'NGAP'})
+MERGE (intN3:Interface {name: 'N3', protocol: 'GTP-U'})
+
+// --- Relationships: Access and Tunneling ---
+
+// UE Connectivity
+MERGE (ue)-[:ATTACHES_TO_WLAN_VIA]->(intY1)
+MERGE (ue)-[:ESTABLISHES_IPSEC_TUNNEL]->(intNWu)
+MERGE (intNWu)-[:TERMINATES_AT_GATEWAY]->(nf20)
+
+// Core Integration (The N3IWF "Proxy" Role)
+MERGE (nf20)-[:PROVIDES_CONTROL_PLANE_VIA]->(intN2)
+MERGE (intN2)-[:CONNECTS_TO_AMF]->(amf)
+
+MERGE (nf20)-[:PROVIDES_USER_PLANE_VIA]->(intN3)
+MERGE (intN3)-[:CONNECTS_TO_UPF]->(upf)
+
+// Wireline Specifics
+MERGE (nf21)-[:RELIANT_ON_CORE]->(amf)
+
+// --- Infrastructure Context ---
+MERGE (ue:UserEquipment {name: 'UE'})
+MERGE (amf:NetworkFunction {name: 'AMF'})
+MERGE (smf:NetworkFunction {name: 'SMF'})
+MERGE (pcf:NetworkFunction {name: 'PCF'})
+MERGE (udm:NetworkFunction {name: 'UDM'})
+
+// --- Nodes: Lifecycle Procedures ---
+MERGE (proc6:Procedure {name: 'UE-initiated Deregistration', type: 'RM', clause: '4.2.2.3.2'})
+MERGE (proc7:Procedure {name: 'Network-initiated Deregistration', type: 'RM', clause: '4.2.2.3.3'})
+MERGE (proc8:Procedure {name: 'PDU Session Modification', type: 'SM', clause: '4.3.3'})
+MERGE (proc9:Procedure {name: 'PDU Session Release', type: 'SM', clause: '4.3.4'})
+
+// --- Nodes: Modification Triggers ---
+MERGE (trig3:Trigger {name: 'QoS Flow Creation'})
+MERGE (trig4:Trigger {name: 'QoS Flow Modification'})
+
+// --- Relationships: Trigger Logic ---
+MERGE (proc8)-[:TRIGGERED_BY]->(trig3)
+MERGE (proc8)-[:TRIGGERED_BY]->(trig4)
+
+// --- Relationships: Procedure Initiation (Maintaining Consistency) ---
+MERGE (ue)-[:INITIATES]->(proc6)
+MERGE (udm)-[:INITIATES]->(proc7)
+MERGE (pcf)-[:INITIATES]->(proc8) // PCF initiates via Policy Update
+
+// --- Relationships: Core Coordination ---
+MERGE (smf)-[:ORCHESTRATES]->(proc8)
+MERGE (smf)-[:ORCHESTRATES]->(proc9)
+MERGE (amf)-[:RELAYS_NAS_FOR]->(proc6)

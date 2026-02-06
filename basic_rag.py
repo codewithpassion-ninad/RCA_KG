@@ -94,3 +94,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# User query:
+# Query: The user is getting an alarm of N6 link down, troubleshoot the issue and find the root cause what and why it is happening.
+# Also tell the solutions for the same. If the reason is unclear, suggest the possible reasons which could be the root cause of the issue.
