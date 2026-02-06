@@ -1,0 +1,384 @@
+4.4 SMF and UPF interactions
+4.4.1 N4 session management procedures
+4.4.1.1 General
+N4 session management procedures are used to control the functionality of the UPF. The SMF can create, update and
+remove the N4 session context in the UPF, which is described in clause 5.8.2 of TS 23.501 [2].
+The following N4 session management procedures exist: N4 Session Establishment procedure, N4 session Modification
+procedure and N4 session release procedure. All of them are initiated by the SMF.
+4.4.1.2 N4 Session Establishment procedure
+The N4 Session Establishment procedure is used to create the initial N4 session context for a PDU Session at the UPF.
+The SMF assigns a new N4 Session ID and provides it to the UPF. The N4 Session ID is stored by both entities and
+used to identify the N4 session context during their interaction. The SMF also stores the relation between the N4
+Session ID and PDU Session for a UE.
+ UPF
+2.N4 Session Establishment Request
+SMF
+3.N4 Session Establishment Response
+1.Trigger to establish PDU
+session or relocate UPF
+4.Interaction with other
+network function
+Figure 4.4.1.2-1: N4 Session Establishment procedure
+1. SMF receives the trigger to establish a new PDU Session or change the UPF for an established PDU Session.
+2. The SMF sends an N4 session establishment request message to the UPF that contains the structured control
+information which defines how the UPF needs to behave. If the SMF is a V-SMF and it supports HR-SBO for
+the PDU session, V-SMF includes SUPI, HPLMN DNN and S-NSSAI, and an indication that the UE PDU
+session is working in HR-SBO mode.
+ If the UPF supports Nupf_EventExposure service, the SMF should include DNN and S-NSSAI in the N4
+Session Establishment procedure.
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 214 ETSI TS 123 502 V18.11.0 (2025-09)
+NOTE 1: If SMF does not provide DNN and S-NSSAI to UPF it could result in rejections for the
+Nupf_EventExposure_Subscribe service operations, unless UPF is configured with a DNN and S-NSSAI
+for a specific IP address range.
+3. The UPF responds with an N4 session establishment response message containing any information that the UPF
+has to provide to the SMF in response to the control information received.
+ If the UPF (by configuration or other means) utilizes an NWDAF, UPF adds the NWDAF serving the UE
+identified by the NWDAF instance ID. Per NWDAF service instance the Analytics ID(s) are also included.
+NOTE 2: The SMF can use this NWDAF related information and can forward it to the PCF using the SMF initiated
+SM Policy Modification procedure, as a result of a Policy Control Request Trigger.
+4. The SMF interacts with the network function which triggered this procedure (e.g. AMF or PCF).
+4.4.1.3 N4 Session Modification procedure
+The N4 Session Modification procedure is used to update the N4 session context of an existing PDU Session at the
+UPF, which is executed between SMF and UPF whenever PDU Session related parameters have to be modified.
+UPF
+2.N4 Session Modification Request
+SMF
+3.N4 Session Modification Response
+1.Trigger to modify PDU
+session
+4.Interaction with other
+network function
+Figure 4.4.1.3-1: N4 Session Modification procedure
+1. SMF receives the trigger to modify the existing PDU Session.
+2. The SMF sends an N4 session modification request message to the UPF that contains the update for the
+structured control information which defines how the UPF needs to behave.
+3. The UPF identifies the N4 session context to be modified by the N4 Session ID. Then, the UPF updates the
+parameters of this N4 session context according to the list of parameters sent by the SMF. The UPF responds
+with an N4 session modification response message containing any information that the UPF has to provide to the
+SMF in response to the control information received.
+4. The SMF interacts with the network entity which triggered this procedure (e.g. AMF or PCF).
+4.4.1.4 N4 Session Release procedure
+The N4 session release procedure is used to remove the N4 session context of an existing PDU Session at the UPF.
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 215 ETSI TS 123 502 V18.11.0 (2025-09)
+UPF
+2.N4 Session Release Request
+SMF
+3.N4 Session Release Response
+1.Trigger to release N4
+session context
+4.Interaction with other
+network function
+Figure 4.4.1.4-1: N4 Session Release procedure
+1. SMF receives the trigger to remove the N4 session context for the PDU Session.
+2. The SMF sends an N4 session release request message to the UPF.
+3. The UPF identifies the N4 session context to be removed by the N4 Session ID and removes the whole session
+context. The UPF responds with an N4 session release response message containing any information that the
+UPF has to provide to the SMF.
+4. The SMF interacts with the network entity which triggered this procedure (e.g. AMF or PCF).
+4.4.2 N4 Reporting Procedures
+4.4.2.1 General
+The N4 reporting procedure is used by the UPF to report events to the SMF.
+4.4.2.2 N4 Session Level Reporting Procedure
+This procedure is used by the UPF to report events related to an N4 session for an individual PDU Session. The triggers
+for event reporting were configured on the UPF during N4 Session Establishment/Modification procedures by the SMF.
+ UPF
+2. N4 Session Report
+SMF
+3. N4 Session Report ACK
+1. Trigger to
+report event
+Figure 4.4.2.2-1: N4 Session Level Reporting procedure
+1. The UPF detects that an event has to be reported. The reporting triggers include the following cases:
+(1) Measurement information reporting (Usage Report).
+ Measurement information shall be collected in the UPF and reported to the SMF as defined in clause 5.8 and
+clause 5.12 of TS 23.501 [2].
+NOTE 1: The Usage Report is also used for the reporting of other events or information. For details refer to
+clause 7.5.8.3 of TS 29.244 [69].
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 216 ETSI TS 123 502 V18.11.0 (2025-09)
+(2) Start of traffic detection (Usage Report).
+ When traffic detection is requested by SMF and the start of traffic is detected for a Packet Detection Rule
+(PDR) as described in clause 5.8 of TS 23.501 [2], the UPF shall report the start of traffic detection to the
+SMF and indicate the corresponding PDR rule ID.
+(3) Stop of traffic detection (Usage Report).
+ When traffic detection is requested by SMF and the end of traffic is detected for a PDR as described in
+clause 5.8 of TS 23.501 [2], the UPF shall report the stop of traffic detection to the SMF and indicate the
+corresponding PDR rule ID.
+(4) Detection of 1st downlink packet for a QoS Flow of a PDU Session with UP Connection deactivated
+(Downlink Data Report).
+ When UPF receives the first downlink packet for a QoS Flow but no N3/N9 tunnel for downlink data
+transmission exists and the buffering is performed by the UPF, it shall report the detection of 1st downlink
+packet to SMF also indicating the QoS Flow for which the downlink packet was received (for the purpose of
+downlink data notification). The UPF shall also report the DSCP of the packet if the PDU Session type is IP
+(to support the Paging Policy Differentiation feature described in clause 5.4.3 of TS 23.501 [2]).
+(5) Detection of PDU Session Inactivity for a specified period (User Plane Inactivity Report).
+ When an Inactivity Timer for a PDU Session is provided by SMF during N4 Session
+Establishment/Modification procedure and the UPF detects the PDU Session has no data transfer for a period
+specified by the Inactivity Timer, it shall report PDU Session Inactivity to the SMF.
+NOTE 2: As described in clause 4.3.7, an Inactivity Timer to the UPF is not provided by the SMF for always-on
+PDU Sessions.
+(6) QoS Monitoring Report (Session Report).
+ When the QoS Monitoring is enabled for the QoS Flow, performs the necessary actions as described in
+clauses 5.8.2.18 and 5.45 of TS 23.501 [2]. The details about when and how the UPF sends the QoS
+Monitoring reports are described in clause 5.8.2.18 of TS 23.501 [2]. When receiving the QoS monitoring
+reports from the UPF, the SMF sends the reports to the target NF according to the information for QoS
+Monitoring received in the PCC rules as described in TS 23.503 [20].
+(7) TSC Management Information available (TSC Management Information).
+ When TSC management information is available, the UPF shall provide the TSC management information in
+the TSC Management Information to the SMF as defined in clause 5.8.5.14 of TS 23.501 [2].
+(8) Discard Downlink Traffic detection (Downlink Data Report).
+ When discarded downlink traffic detection is requested by SMF for a PDR and the first downlink packet is
+discarded after being buffered for this PDR as described in clause 5.8.3.2 of TS 23.501 [2], the UPF shall
+report the discarded downlink traffic detection to the SMF and indicate the corresponding PDR rule ID (for
+the purpose of downlink data delivery status notification).
+(9) Buffered Downlink Traffic detection (Downlink Data Report).
+ When buffered downlink traffic detection is requested by SMF for a PDR and the first downlink packet is
+buffered for this PDR as described in clause 5.8.3.2 of TS 23.501 [2], the UPF shall report the buffered
+downlink traffic detection to the SMF and indicate the corresponding PDR rule ID (for the purpose of
+downlink data delivery status notification).
+(10) N6 Traffic Parameter Measurement Report (Session Report).
+ When the N6 Traffic Parameters measurement report is requested by SMF for a QoS Flow as described in
+clause 5.37.8.2 of TS 23.501 [2], the UPF shall report to the SMF the N6 Traffic Parameter(s) for the
+specified QoS Flow (i.e. the N6 jitter range associated with the DL periodicity and conditionally, the
+UL/DL periodicity).
+2. The UPF sends an N4 session report message (N4 Session ID, list of [Usage Report, Downlink Data Report,
+Session Report, User Plane Inactivity Report, TSC Management Information]) to the SMF.
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 217 ETSI TS 123 502 V18.11.0 (2025-09)
+3. The SMF identifies the N4 session context based on the received N4 Session ID and applies the reported
+information for the corresponding PDU Session. The SMF responds with an N4 session report ACK message.
+4.4.3 N4 Node Level Procedures
+4.4.3.1 N4 Association Setup Procedure
+The N4 Association Setup procedure is used to setup an N4 association between the SMF and the UPF, to enable the
+SMF to use the resources of the UPF subsequently to establish N4 Sessions. The SMF and UPF may exchange the
+supported functionalities on each side during these procedures.
+The setup of an N4 association is initiated by the SMF. SMF and UPF may additionally support an N4 association
+initiated by UPF.
+The SMF should only establish an N4 association with a UPF that supports F-TEID allocation at the UPF.
+The SMF initiates the N4 Association Setup procedure to request to setup an N4 association towards a UPF prior to
+establishing a first N4 session on this UPF.
+When receiving an N4 Association Setup Request, the UPF shall send an N4 Association Setup Response.
+N4 Association Setup procedure can be used to request the UPF to measure and report the clock drift between the
+external time and 5GS time for one or more external time domains by provisioning External Clock Drift Report and
+providing the corresponding Time Domain number(s) as specified in TS 29.244 [69]. The SMF may omit the Time
+domain number in the request; in this case the UPF shall report the clock drift for all Time domains the UPF is
+connected to.
+ SMF
+N4 Association Setup Request
+UPF
+N4 Association Setup Response
+Figure 4.4.3.1-1: N4 association setup procedure initiated by SMF
+The UPF may initiate the N4 Association Setup procedure to request to setup an N4 association towards a SMF prior to
+establishing a first N4 session on this UPF.
+When receiving an N4 Association Setup Request, the SMF shall send an N4 Association Setup Response.
+UPF
+N4 AssociationSetupRequest
+SMF
+N4 Association Setup Response
+Figure 4.4.3.1-2: N4 association setup procedure initiated by UPF
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 218 ETSI TS 123 502 V18.11.0 (2025-09)
+4.4.3.2 N4 Association Update Procedure
+The N4 Association Update procedure shall be used to modify an existing N4 association between the SMF and the
+UPF. It may be initiated by the UPF or by the SMF to update the supported features or available resources of the UP
+function.
+N4 Association Update procedure can be used by the SMF to update the provisioning of External Clock Drift Report as
+specified in clause 4.4.3.1.
+ SMF
+N4 Association Update Request
+UPF
+N4 Association Update Response
+Figure 4.4.3.2-1: SMF initiated N4 association update procedure
+ UPF
+N4 Association Update Request
+SMF
+N4 Association Update Response
+Figure 4.4.3.2-2: UPF initiated N4 association update procedure
+4.4.3.3 N4 Association Release Procedure
+The N4 Association Release procedure shall be used to terminate the N4 association between the SMF and the UPF due
+to e.g. OAM reasons. The N4 Association Release Request may be initiated by the SMF or UPF.
+ SMF
+N4 Association Release Request
+UPF
+N4 Association Release Response
+Figure 4.4.3.3-1: SMF initiated N4 association release procedure
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 219 ETSI TS 123 502 V18.11.0 (2025-09)
+ UPF
+N4 Association Release Request
+SMF
+N4 Association Release Response
+Figure 4.4.3.3-2: UPF initiated N4 association release procedure
+4.4.3.4 N4 Report Procedure
+The N4 Report procedure shall be used by the UPF to report information to the SMF which is not related to a specific
+N4 session, e.g. to report a user plane path failure affecting all the N4 sessions towards a remote GTP-U peer.
+N4 Report procedure can be used by the UPF to report the clock drift between the external time and 5GS time for one or
+more external working domains as specified in TS 29.244 [69].
+ UPF
+N4 Report
+SMF
+N4 Report ACK
+Figure 4.4.3.4-1: N4 report procedure
+The UPF detects that an event has to be reported and starts the procedure by sending an N4 Report message (UPF ID,
+list of [event, status]) to the SMF. The SMF responds with an N4 report ACK message (SMF ID). The event parameter
+contains the name of the event and UPF ID. The status parameter contains the actual information the control plane
+function is interested in. If the UPF detects clock drifting between 5G time and one or more time working domains, the
+UPF reports the corresponding external domain number and the time offset and cumulative rate Ratio according to the
+provisioning from the SMF as defined in clause 5.27.2 of TS 23.501 [2]. The UPF includes the Network Instance (if
+available) and the combination of DNN and S-NSSAI (if available) in the report.
+NOTE: When the UPF supports more than one NW-TT, the SMF can use the Network Instance or DNN/SNSSAI to associate the report with the corresponding N4 sessions and NW-TT.
+4.4.3.5 N4 PFD management Procedure
+This N4 procedure is used by the SMF to provision or remove all PFD(s) belonging to an Application Identifier in the
+UPF. PFD sets belonging to different Application Identifiers can be managed with the same PFD management request
+message.
+The N4 PFD management procedure is a node level procedure, i.e. independent of any PDU Session.
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 220 ETSI TS 123 502 V18.11.0 (2025-09)
+ SMF
+1. Trigger to provision or remove the set of
+PFDs belonging to an Application Identifier
+UPF
+2. PFD management request
+3. PFD management response
+Figure 4.4.3.5-1: PFD management in the UPF
+1. The SMF is triggered to provision or remove the PFD set belonging to an Application Identifier in the following
+cases:
+ When the caching timer expires and there's no active PCC rule that refers to the corresponding application
+identifier, the SMF informs the UPF to remove the PFD(s) identified by the Application Identifier.
+ When a PCC rule is provided for an Application Identifier corresponding to the PFD(s) that are not already
+provided to the UPF, the SMF shall provide the PFD(s) to the UPF (if there are no PFD(s) cached, the SMF
+retrieves them from the NEF (PFDF), as described in TS 23.503 [20]).
+ When any update of the PFD(s) is received from NEF (PFDF) and there are still active PCC rules in UPF for the
+Application Identifier.
+2. The SMF sends a PFD management request to the UPF to provision/remove the PFD(s) corresponding to the
+Application Identifier(s).
+3. The UPF updates the PFD(s) according to the request and acknowledges by responding with a PFD management
+response message.
+4.4.4 SMF Pause of Charging procedure
+The SMF Pause of Charging procedure aims for the SMF charging and usage monitoring data to more accurately reflect
+the downlink traffic actually sent to the AN.
+The following are example triggers for the SMF to enable the pause of charging
+- Operator specified criteria/threshold (e.g. number/fraction of packets/bytes dropped at UPF in downlink since
+last time the N3 tunnel towards the AN was released). The SMF requests the UPF to notify the SMF whenever
+the criteria/threshold is met.
+- Indication of "Radio Link Failure" (see clause 4.2.6).
+Based on operator policies, if the trigger for the SMF to enable the pause of charging is met, the SMF shall pause the
+charging. When the SMF pauses charging the following applies:
+- Towards the UPF(s) where the Usage Reporting is configured, the SMF shall modify the Usage Reporting Rules
+for the PDU Session so that the usage collection for charging is stopped.
+- The SMF may request the UPF to limit the rate of downlink traffic sent to the downstream UPF or the AN.
+NOTE 1: A consequence of using this procedure is that SMF charging data does not correspond to the volume that
+traversed the UPF and it is therefore not possible to count the downlink packets dropped between the
+PDU Session Anchor (PSA) UPF and the downstream UPF.
+NOTE 2: In this release of the specification, pause of charging procedure does not address the issue of packets
+dropped by the NG-RAN.
+In home routed roaming scenarios, based on operator's policy, the H-SMF may indicate to the V-SMF if the feature is to
+be enabled on a per PDU Session basis. This is indicated to the V-SMF by a "PDU Session Charging Pause Enabled"
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 221 ETSI TS 123 502 V18.11.0 (2025-09)
+Indication in the Nsmf_PDUSession_Create Response during the PDU Session Establishment procedure. This is an
+indication to the V-SMF that when the criteria for pause of SMF charging are met at the VPLMN (as described further
+down in this clause) charging at the H-SMF can be paused.
+The H-SMF shall stop any charging and usage monitoring actions for the PDU Session upon receiving a "Start Pause of
+Charging" Indication in a Nsmf_PDUSession_Update request from the V-SMF. When the H-SMF receives a
+Nsmf_PDUSession_Update request for a PDU Session with a "Stop Pause of Charging" Indication, then the H-SMF
+shall resume charging for the PDU Session.
+Regardless of operator policy/configuration, the downlink user plane packets received at the (V-)UPF shall trigger Data
+Notifications as described in clause 4.2.3.3.
+When the (V-)SMF receives a Nsmf_PDUSession_UpdateSMContext request or a Namf_EventExposure_Notify about
+UE reachability, the (V-)SMF shall consider the PDU Session charging as being unpaused if it had been paused
+previously.
+SMF UPF
+1. Data Notification
+1. Data Notification
+2. Trigger to
+pause charging in
+SMF
+3 N4 Session Modification Request
+4 N4 Session Modification Response
+Figure 4.4.4-1: SMF Pause of charging procedure
+1. The UPF receives downlink data packets for a PDU Session that does not have an N3 tunnel and the UPF sends
+data notification to the SMF. The packets are buffered or discarded in the UPF based on operator policy.
+2. Based on operator policy/configuration the SMF triggers the procedure to pause PDU Session charging.
+Triggering criteria are based on SMF operator policy/configuration.
+3. SMF sends a N4 Session Modification Request message to the UPF where the Usage Reporting is configured,
+modifying the Usage Reporting Rules for the PDU Session so that the usage collection for charging is stopped.
+In home routed roaming scenarios, the V-SMF sends a Nsmf_PDUSession_Update request to the H-SMF with a
+"Start Pause of Charging" Indication. The H-SMF then requests the H-UPF to stop usage collection as mentioned
+before.
+4. UPF confirms with a N4 Session Modification Response message. 
+
+4.5 User Profile management procedures
+4.5.1 Subscriber Data Update Notification to AMF
+Whenever the user profile is changed for a user in the UDM/UDR and the changes affect the user profile in the AMF,
+the UDM shall notify these changes to the affected AMF by the means of invoking Nudm_SDM_Notification service
+operation. Then the AMF adds or modifies the user profile.
+The Nudm_SDM_Notification service operation specified in clause 5.2.3.3 is used by the UDM to update subscriber
+data stored in the AMF.
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 222 ETSI TS 123 502 V18.11.0 (2025-09)
+The AMF takes appropriate action according to the changed subscriber data as follows, e.g.:
+- initiating an AMF initiated Deregistration procedure if the updated subscription data indicates the UE is not
+allowed to roam in this network; and
+- updating UE context stored at AN to modify the UE-AMBR.
+- updating UE context stored at RAN to modify the UE-Slice-MBR corresponding to an S-NSSAI.
+- initiating UE Configuration Update procedure as defined in clause 4.2.4.2.
+- initiating UE Parameters Update via UDM Control Plane Procedure as defined in clause 4.20.
+UDM can also use the Nudm_SDM_Notification service operation to update the Steering of Roaming information
+stored in the UE via the AMF (i.e. a list of preferred PLMN/access technology combinations and/or Credentials Holder
+controlled prioritized lists of preferred SNPNs and GINs and/or Credentials Holder controlled prioritized lists of
+preferred SNPNs and GINs for accessing Localized Services or HPLMN/Credentials Holder indication that 'no change
+of the above list(s) stored in the UE is needed'). UDM can include an indication for the UE to send an acknowledgement
+of the reception of this information. The AMF provides the acknowledgement sent from the UE to UDM using the
+Nudm_SDM_Info service operation. For more details regarding the handling of Steering of Roaming information refer
+to TS 23.122 [22].
+When the subscribed S-NSSAIs change, UDM provides a Network Slicing Subscription Change Indication to the UE
+via the AMF. Once the AMF updates the UE and obtains an acknowledgment from the UE, the AMF informs the UDM
+that the UE received the Network Slicing Subscription Change Indication using the Nudm_SDM_Info service
+operation.
+When the CAG information in the subscription data changes, or when the SUPI and PEI association changes, UDM
+provides a CAG information Subscription Change Indication to the AMF. Once the AMF updates the UE and obtains an
+acknowledgment from the UE, the AMF informs the UDM that the UE received the CAG information using the
+Nudm_SDM_Info service operation.
+If the AMF received a changed Service Gap Time parameter in the updated subscription data and if the UE has
+indicated Service Gap Control capability the AMF shall provide the new Service Gap Time value to the UE in the next
+Registration Accept message, or, if the UE does not send any Registration Request within a certain time period that
+shall be longer than any MICO mode or eDRX interval used by the UE, the AMF may initiate a UE Configuration
+Update procedure.
+4.5.2 Session Management Subscriber Data Update Notification to SMF
+Whenever the session management subscriber data is changed for a user in the UDM/UDR and if the SMF subscribed
+for the update of the session management subscriber data to be notified, the UDM shall notify these changes to the
+affected SMF by the means of invoking Nudm_SDM_Notification service operation. Then the SMF modifies the
+session management subscriber data in the UE SM context.
+The Nudm_SDM_Notification service operation specified in clause 5.2.3.3 is used by the UDM to update session
+management subscriber data stored in the SMF.
+The SMF initiates appropriate action according to the changed subscriber data, e.g. including:
+- initiating an SMF initiated PDU Session Modification procedure; or
+- initiating an SMF initiated PDU Session Release procedure.
+4.5.3 Purge of subscriber data in AMF
+An AMF may, as an implementation option, purge the subscriber data and MM context of a UE after the implicit or
+explicit Deregistration of the UE. In this case, the AMF shall unsubscribe and deregister from the UDM, where UDM
+may further do corresponding operation from UDR, by the means of following "Purge of subscriber data in AMF"
+procedure.
+ETSI
+3GPP TS 23.502 version 18.11.0 Release 18 223 ETSI TS 123 502 V18.11.0 (2025-09)
+AMF UDM
+3. Nudm_UECM_Deregistration request
+4. Nudm_UECM_Deregistration response
+1. Nudm_SDM_Unsubscribe request
+2. Nudm_SDM_Unsubscribe response
+Figure 4.5.3-1: Purge of Subscriber Data in AMF
+1. After purging the subscriber data and MM context of a deregistered UE, the AMF unsubscribes to changes to
+subscription data using Nudm_SDM_Unsubscribe request operation (see clause 5.2.3.3.4), for the data the AMF
+has previously subscribed (see clause 4.2.2.2.2, step 14b). The UDM unsubscribes the AMF from the data
+indicated.
+ The UDM may unsubscribe to changes to subscription data from UDR by using Nudr_DM_Unsubscribe for the
+data the UDM has previously subscribed (see clause 4.2.2.2.2, step 14b).
+2. The UDM sends a response back using Nudm_SDM_Unsubscribe response operation.
+3. The AMF deregisters from UDM using Nudm_UECM_Deregistration request (SUPI, NF ID, Access Type)
+operation (see clause 5.2.3.2.3). The UDM may update UE context in UDR by Nudr_DM_Update (SUPI,
+Subscription Data).
+4. The UDM sets the UE Purged flag associated with the Access Type and acknowledges with a
+Nudm_UECM_Deregistration response operation
